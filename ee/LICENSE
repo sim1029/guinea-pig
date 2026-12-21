@@ -1,0 +1,23 @@
+The Guinea Pig Enterprise license (the "Enterprise License")
+Copyright (c) 2026 the Guinea Pig authors
+
+All content in this "ee/" directory is proprietary and is NOT covered by the
+MIT license at the root of this repository.
+
+With regard to the software in this directory:
+
+* You may view and modify this software for development and testing purposes.
+* You may not use this software in production, or offer it as a service to
+  third parties, without a valid commercial agreement with the Guinea Pig
+  authors.
+* You may not remove or circumvent any license checks or feature gates.
+
+Subject to the foregoing, all rights not expressly granted are reserved.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

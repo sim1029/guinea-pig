@@ -1,0 +1,20 @@
+{
+  "name": "guinea-pig",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.6" },
+  "scripts": {
+    "dev": "node --experimental-strip-types --watch src/server.ts",
+    "start": "node --experimental-strip-types src/server.ts",
+    "check": "tsc"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "playwright": "^1.66.1",
+    "postgres": "^4.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}
