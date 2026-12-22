@@ -1,15 +1,11 @@
-// The only database module. Everyone imports `sql` from here.
-// `postgres` (porsager/postgres) uses tagged templates: sql`select * from runs where id = ${id}`
-// — values are parameterized automatically, so this is injection-safe.
-import postgres from 'postgres';
-import { readFile } from 'node:fs/promises';
+// The only database module. Everyone imports `prisma` from here.
+// Schema: prisma/schema.prisma. Client is generated into src/generated/prisma (`npm run db:generate`).
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from './generated/prisma/client.ts';
 
-export const sql = postgres(
-  process.env.DATABASE_URL ?? 'postgres://guinea:guinea@localhost:5432/guinea_pig',
-);
-
-// Apply db/schema.sql. It is idempotent, so we just run it on every boot.
-export async function migrate(): Promise<void> {
-  const schema = await readFile(new URL('../db/schema.sql', import.meta.url), 'utf8');
-  await sql.unsafe(schema);
-}
+export const prisma = new PrismaClient({
+  // Prisma 7 talks to Postgres through the plain `pg` driver instead of its old Rust engine.
+  adapter: new PrismaPg({
+    connectionString: process.env.DATABASE_URL ?? 'postgres://guinea:guinea@localhost:5432/guinea_pig',
+  }),
+});

@@ -8,21 +8,27 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env --experimental-strip-types --watch src/server.ts",
     "start": "node --env-file-if-exists=.env --experimental-strip-types src/server.ts",
-    "stack:up": "docker compose up -d --wait",
+    "stack:up": "docker compose up -d --wait && prisma migrate deploy",
     "stack:down": "docker compose down",
     "stack:reset": "docker compose down -v",
     "stack:psql": "docker compose exec db psql -U guinea -d guinea_pig",
     "example:up": "docker compose -f examples/memos/compose.yaml up -d --wait",
     "example:down": "docker compose -f examples/memos/compose.yaml down",
-    "check": "tsc"
+    "db:migrate:dev": "prisma migrate dev",
+    "db:generate": "prisma generate",
+    "db:studio": "prisma studio",
+    "check": "tsc",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
-    "playwright": "^1.66.1",
-    "postgres": "^4.3.0"
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "playwright": "^1.66.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "prisma": "^7.10.1",
     "typescript": "^7.1.2"
   }
 }

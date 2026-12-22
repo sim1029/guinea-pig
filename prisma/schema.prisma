@@ -1,0 +1,69 @@
+// The whole data model. Change it, then `npm run db:migrate:dev -- --name <what>`
+// to generate a SQL migration in prisma/migrations (commit both).
+
+generator client {
+  provider            = "prisma-client"     // Prisma 7: plain TS output, no Rust engine
+  output              = "../src/generated/prisma"
+  importFileExtension = "ts"                // so Node can run the generated .ts directly
+}
+
+datasource db {
+  provider = "postgresql"                   // URL lives in prisma.config.ts
+}
+
+// Key/value settings, e.g. key = "openai_api_key".
+// NOTE: stored in plain text for now (local dev only).
+model Setting {
+  key   String @id
+  value String
+
+  @@map("settings")
+}
+
+enum RunStatus {
+  queued
+  running
+  done
+  error
+}
+
+// One row per agent run ("go test this feature").
+model Run {
+  id         Int       @id @default(autoincrement())
+  createdAt  DateTime  @default(now()) @map("created_at")
+  targetUrl  String    @map("target_url") // where the app under test is running
+  repoUrl    String?   @map("repo_url")   // git URL the agent may read
+  task       String                       // the feature description / instructions
+  status     RunStatus @default(queued)
+  summary    String?                      // agent's final report (markdown)
+  findings   Json?                        // [{ severity, title, details }]
+  error      String?                      // set when status = error
+  finishedAt DateTime? @map("finished_at")
+  steps      Step[]
+
+  @@map("runs")
+}
+
+enum StepKind {
+  thought // model text
+  action  // computer action (+ screenshot after it)
+  tool    // codebase tool call or report
+  console // browser console error/warning, uncaught exception, dialog
+  network // failed or >= 400 request
+}
+
+// The recorded session: everything the agent saw and did, in order.
+model Step {
+  id         Int      @id @default(autoincrement())
+  runId      Int      @map("run_id")
+  run        Run      @relation(fields: [runId], references: [id], onDelete: Cascade)
+  idx        Int                          // 0,1,2... order within the run
+  createdAt  DateTime @default(now()) @map("created_at")
+  kind       StepKind
+  action     Json?                        // e.g. {"action":"click","x":512,"y":300}
+  text       String?                      // model text, tool output, console message...
+  screenshot Bytes?                       // JPEG taken after the action, if any
+
+  @@index([runId, idx])
+  @@map("steps")
+}

@@ -12,7 +12,7 @@ Copy `.env.example` to `.env`, then start the local Postgres service and app:
 ```sh
 cp .env.example .env
 npm install
-npm run stack:up
+npm run stack:up        # Postgres + apply Prisma migrations
 npm run dev
 ```
 

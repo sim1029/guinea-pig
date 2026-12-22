@@ -6,53 +6,57 @@ session plus a findings report.
 
 ## Principles
 
-- **Minimal.** Few dependencies, no frameworks. If the standard library can do
-  it, use the standard library. Readability beats cleverness.
+- **Minimal.** Few dependencies, small well-known libraries over frameworks.
+  Readability beats cleverness.
 - **Build only what is asked.** No speculative features, abstractions, or
   config knobs.
-- **One way to do things.** Reuse `src/db.ts`; don't add a second DB client,
-  ORM, router, or bundler.
+- **One way to do things.** Reuse `src/db.ts` (Prisma); don't add a second DB
+  client, router, state library, or bundler.
 
 ## Stack (and why)
 
 | Concern  | Choice                                  | Instead of            |
 |----------|-----------------------------------------|-----------------------|
-| Runtime  | Node ≥22.9 running `.ts` directly (`--experimental-strip-types`) | a build step (tsc/esbuild) |
-| HTTP     | `node:http`                             | Express / Fastify     |
-| UI       | static HTML + vanilla JS + one CSS file | React / Next / Vite   |
-| DB       | Postgres via `postgres` (tagged templates) | an ORM / migrations tool |
+| Runtime  | Node ≥22.9 running `.ts` directly (`--experimental-strip-types`) | a server build step |
+| HTTP     | Koa + `@koa/router` (JSON API)          | Express / Fastify / Next |
+| UI       | plain React (no meta-framework), built by Vite | Next / Remix   |
+| DB       | Postgres + Prisma 7 (`prisma-client` generator, `@prisma/adapter-pg`) | raw SQL |
 | Browser  | Playwright (Chromium)                   | a full VM desktop     |
-| LLM      | `@anthropic-ai/sdk`, computer-use tool  | an agent framework    |
-| Dev env  | `docker compose` for Postgres + example app; the app itself runs on the host | everything in containers |
+| LLM      | OpenAI Responses API, `computer` tool, model `gpt-6.1-terra`; loop hand-written | an agent framework |
+| Dev env  | `docker compose` for Postgres; the app runs on the host | everything in containers |
 
-TypeScript rules: type-stripping only, so no `enum`, no `namespace`, no
+Server TypeScript rules (type-stripping): no `enum`, no `namespace`, no
 constructor parameter properties. Import local files **with** the `.ts`
-extension. `npm run check` type-checks.
+extension. Prisma enums are fine (generated as plain objects). `npm run check`
+type-checks.
 
 ## Layout
 
 ```
-db/schema.sql          the whole schema; idempotent, applied on boot
-src/db.ts              `sql` client + migrate()
-src/server.ts          node:http server: JSON API + serves src/ui/
-src/ui/                index.html, app.js, style.css (no build)
+prisma/schema.prisma   the whole data model
+prisma/migrations/     generated SQL migrations (commit them)
+src/db.ts              exports `prisma`
+src/generated/prisma/  generated client (gitignored; `npm install` regenerates)
+src/server.ts          Koa: JSON API under /api, serves the built UI
+web/                   React app (Vite); dev server proxies /api to Koa
 src/agent/             agent core + harness + computer-use + codebase tools
-examples/<app>/        sample apps to point the agent at
-compose.yaml           local stack (Postgres w/ named volume, example apps)
+examples/<app>/        sample apps to point the agent at (own compose file)
+compose.yaml           local stack (Postgres w/ named volume)
 ee/                    proprietary (see ee/LICENSE); everything else is MIT
 ```
 
 ## Contracts between pieces
 
-- **DB**: `db/schema.sql` — tables `settings`, `runs`, `steps`. Read it.
-- **Server → harness**: server inserts a `runs` row (status `queued`), then
-  calls `startRun(id)` from `src/agent/harness.ts` without awaiting it.
+- **DB**: `prisma/schema.prisma`: models `Setting`, `Run`, `Step`. Read it.
+  Schema change = edit it + `npm run db:migrate:dev -- --name <what>`.
+- **Server → harness**: server creates a `Run` (status `queued`), then calls
+  `startRun(id)` from `src/agent/harness.ts` without awaiting it.
 - **Harness → UI**: only through the DB. The UI polls the API, which reads
-  `runs` + `steps`.
-- **API key**: `settings` row with key `anthropic_api_key`; falls back to the
-  `ANTHROPIC_API_KEY` env var.
+  runs + steps.
+- **API key**: `Setting` with key `openai_api_key`; falls back to the
+  `OPENAI_API_KEY` env var.
 - **Defaults**: `DATABASE_URL=postgres://guinea:guinea@localhost:5432/guinea_pig`,
-  web UI on `http://localhost:3000` (`PORT`).
+  API/UI on `http://localhost:3000` (`PORT`).
 
 ## Pull requests
 

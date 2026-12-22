@@ -8,7 +8,8 @@
 //
 // Hand-written over the Messages API: ~50 lines of loop beats an agent framework we'd have to learn.
 import Anthropic from '@anthropic-ai/sdk';
-import { sql } from '../db.ts';
+import { prisma } from '../db.ts';
+import type { Run, StepKind } from '../generated/prisma/client.ts';
 import { launchBrowser, type Browser } from './browser.ts';
 import { CODEBASE_TOOLS, openRepo } from './codebase.ts';
 
@@ -54,39 +55,41 @@ const REPORT_TOOL = {
 export async function startRun(runId: number): Promise<void> {
   const rec = recorder(runId);
   try {
-    const [run] = await sql`select * from runs where id = ${runId}`;
+    const run = await prisma.run.findUnique({ where: { id: runId } });
     if (!run) throw new Error(`run ${runId} not found`);
-    const [setting] = await sql`select value from settings where key = 'anthropic_api_key'`;
+    const setting = await prisma.setting.findUnique({ where: { key: 'anthropic_api_key' } });
     const apiKey = setting?.value || process.env.ANTHROPIC_API_KEY;
     if (!apiKey) throw new Error('no Anthropic API key: set it in settings or via ANTHROPIC_API_KEY');
-    await sql`update runs set status = 'running' where id = ${runId}`;
+    await prisma.run.update({ where: { id: runId }, data: { status: 'running' } });
 
     const report = await drive(run, apiKey, rec);
     await rec.flush(); // UI should see every step by the time status flips to done
-    await sql`update runs set status = 'done', summary = ${report.summary}, findings = ${sql.json(report.findings)},
-              finished_at = now() where id = ${runId}`;
+    await prisma.run.update({
+      where: { id: runId },
+      data: { status: 'done', summary: report.summary, findings: report.findings, finishedAt: new Date() },
+    });
   } catch (e) {
     await rec.flush();
     const error = e instanceof Error ? e.message : String(e);
-    await sql`update runs set status = 'error', error = ${error}, finished_at = now() where id = ${runId}`
+    await prisma.run.update({ where: { id: runId }, data: { status: 'error', error, finishedAt: new Date() } })
       .catch((err) => console.error(`[run ${runId}] could not record failure (${error}):`, err));
   }
 }
 
-async function drive(run: Record<string, any>, apiKey: string, rec: Recorder): Promise<Report> {
+async function drive(run: Run, apiKey: string, rec: Recorder): Promise<Report> {
   const client = new Anthropic({ apiKey });
-  const repo = run.repo_url ? await openRepo(run.repo_url) : undefined;
+  const repo = run.repoUrl ? await openRepo(run.repoUrl) : undefined;
   let browser: Browser | undefined;
   try {
     const events: string[] = []; // console/network noise, fed back to the model with the next result
-    browser = await launchBrowser(run.target_url, (kind, text) => {
+    browser = await launchBrowser(run.targetUrl, (kind, text) => {
       rec.record(kind, { text });
       events.push(text);
     });
     const drainEvents = () => (events.length ? [`Browser events since your last action:\n${events.splice(0).slice(0, 20).join('\n')}`] : []);
 
     const first = await browser.screenshot();
-    rec.record('action', { action: { action: 'goto', url: run.target_url }, screenshot: first });
+    rec.record('action', { action: { action: 'goto', url: run.targetUrl }, screenshot: first });
     const messages: Msg[] = [{
       role: 'user', // instruction before image: the docs say it improves click accuracy
       content: [{ type: 'text', text: ['Start testing. The app has just loaded:', ...drainEvents()].join('\n\n') }, image(first)],
@@ -139,7 +142,7 @@ async function drive(run: Record<string, any>, apiKey: string, rec: Recorder): P
       for (const block of res.content) {
         if (block.type !== 'tool_use') continue;
         const input = block.input as Record<string, any>;
-        const action = { action: block.name, ...input }; // shape documented in db/schema.sql
+        const action = { action: block.name, ...input }; // shape documented in prisma/schema.prisma
         if (block.name === 'report') {
           rec.record('tool', { action, text: String(input.summary ?? '') });
           return { summary: String(input.summary ?? ''), findings: Array.isArray(input.findings) ? input.findings : [] };
@@ -187,10 +190,10 @@ async function drive(run: Record<string, any>, apiKey: string, rec: Recorder): P
   }
 }
 
-function systemPrompt(run: Record<string, any>, hasCode: boolean): string {
+function systemPrompt(run: Run, hasCode: boolean): string {
   return `You are a QA tester. Test one feature of a web app the way a careful user would, and report what is broken.
 
-App under test: ${run.target_url}
+App under test: ${run.targetUrl}
 Feature to test: ${run.task}
 
 How to work:
@@ -228,11 +231,12 @@ function recorder(runId: number) {
   let idx = 0;
   let queue: Promise<unknown> = Promise.resolve();
   return {
-    record(kind: string, s: { action?: object; text?: string; screenshot?: Buffer } = {}) {
+    record(kind: StepKind, s: { action?: object; text?: string; screenshot?: Buffer } = {}) {
       const i = idx++;
       queue = queue
-        .then(() => sql`insert into steps (run_id, idx, kind, action, text, screenshot)
-                        values (${runId}, ${i}, ${kind}, ${s.action ? sql.json(s.action as any) : null}, ${s.text ?? null}, ${s.screenshot ?? null})`)
+        .then(() => prisma.step.create({
+          data: { runId, idx: i, kind, action: s.action, text: s.text, screenshot: s.screenshot && new Uint8Array(s.screenshot) },
+        }))
         .catch((e) => console.error(`[run ${runId}] could not record step ${i}:`, e));
     },
     flush: () => queue,
