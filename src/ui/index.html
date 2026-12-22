@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Guinea Pig</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header>
+    <h1>Guinea Pig</h1>
+    <form id="settings-form" class="inline-form">
+      <span id="key-status" class="muted">Checking API key…</span>
+      <input id="api-key" type="password" required placeholder="sk-ant-…" autocomplete="off" />
+      <button type="submit">Save key</button>
+    </form>
+  </header>
+
+  <main>
+    <aside>
+      <section class="card">
+        <h2>New run</h2>
+        <form id="run-form" class="stack">
+          <label>Target URL<input name="targetUrl" type="url" required placeholder="http://localhost:8080" /></label>
+          <label>Codebase link (optional)<input name="repoUrl" type="text" placeholder="https://github.com/org/repo or /path/to/repo" /></label>
+          <label>Feature / instructions<textarea name="task" rows="4" required placeholder="Describe what to test and verify…"></textarea></label>
+          <button type="submit">Start run</button>
+          <p id="run-form-error" class="error-text" hidden></p>
+        </form>
+      </section>
+      <section class="card">
+        <h2>Runs</h2>
+        <ul id="runs-list" class="runs-list"></ul>
+      </section>
+    </aside>
+
+    <section id="detail" class="card detail">
+      <p class="muted">Select a run or start a new one.</p>
+    </section>
+  </main>
+
+  <dialog id="lightbox">
+    <button id="lightbox-close" type="button">Close</button>
+    <img id="lightbox-img" alt="Enlarged step screenshot" />
+    <p id="lightbox-caption" class="muted"></p>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
