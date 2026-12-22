@@ -5,8 +5,8 @@
 ## Start / stop
 
 ```sh
-docker compose -f examples/memos/compose.yaml up -d     # http://localhost:5230
-docker compose -f examples/memos/compose.yaml down      # stop, keep data
+npm run example:up     # http://localhost:5230 (or: docker compose -f examples/memos/compose.yaml up -d)
+npm run example:down   # stop, keep data
 docker compose -f examples/memos/compose.yaml down -v   # stop, wipe data
 ```
 

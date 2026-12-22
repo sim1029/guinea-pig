@@ -2,7 +2,9 @@
   "name": "guinea-pig",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.9" },
+  "engines": {
+    "node": ">=22.9"
+  },
   "scripts": {
     "dev": "node --env-file-if-exists=.env --experimental-strip-types --watch src/server.ts",
     "start": "node --env-file-if-exists=.env --experimental-strip-types src/server.ts",
@@ -10,6 +12,8 @@
     "stack:down": "docker compose down",
     "stack:reset": "docker compose down -v",
     "stack:psql": "docker compose exec db psql -U guinea -d guinea_pig",
+    "example:up": "docker compose -f examples/memos/compose.yaml up -d --wait",
+    "example:down": "docker compose -f examples/memos/compose.yaml down",
     "check": "tsc"
   },
   "dependencies": {
