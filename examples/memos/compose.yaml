@@ -1,0 +1,11 @@
+services:
+  memos:
+    image: neosmemo/memos:26.11.3
+    ports:
+      # Loopback only: whoever reaches a fresh instance first becomes admin.
+      - "127.0.0.1:5230:5230"
+    volumes:
+      - memos-data:/var/opt/memos
+
+volumes:
+  memos-data:
