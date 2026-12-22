@@ -1,0 +1,23 @@
+# Fixed project name: otherwise it (and the volume) follows the checkout folder name.
+name: guinea-pig
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: guinea
+      POSTGRES_PASSWORD: guinea
+      POSTGRES_DB: guinea_pig
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # -h forces TCP: first-boot init runs a socket-only server that would pass too early.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "guinea", "-d", "guinea_pig"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  postgres-data:
