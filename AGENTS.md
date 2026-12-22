@@ -17,7 +17,7 @@ session plus a findings report.
 
 | Concern  | Choice                                  | Instead of            |
 |----------|-----------------------------------------|-----------------------|
-| Runtime  | Node ≥22.6 running `.ts` directly (`--experimental-strip-types`) | a build step (tsc/esbuild) |
+| Runtime  | Node ≥22.9 running `.ts` directly (`--experimental-strip-types`) | a build step (tsc/esbuild) |
 | HTTP     | `node:http`                             | Express / Fastify     |
 | UI       | static HTML + vanilla JS + one CSS file | React / Next / Vite   |
 | DB       | Postgres via `postgres` (tagged templates) | an ORM / migrations tool |
